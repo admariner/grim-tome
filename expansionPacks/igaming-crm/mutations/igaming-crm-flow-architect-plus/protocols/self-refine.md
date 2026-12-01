@@ -45,7 +45,7 @@ feedback, and record the change.
    --markets DE --markets-file scripts/fixtures/markets-stale.json` (expect
    exit 0 with a C27 warning); and with `--mode audit` alone:
    `scripts/fixtures/good-live-audit.md` (expect exit 0) and
-   `scripts/fixtures/bad-live-audit.md` (expect exit 1 with C30 errors), so
+   `scripts/fixtures/bad-live-audit.md` (expect exit 1 with C30 errors and three C31 link errors), so
    the change does not regress the validator.
    Then run `python3 scripts/validate_build_sheet.py` on
    `scripts/fixtures/good-build-sheet.md` and

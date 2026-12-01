@@ -2,20 +2,20 @@
 
 ---
 name: "igaming-crm-flow-architect-plus"
-description: "Builds, smoke-tests and audits iGaming (casino, sportsbook) CRM in a Customer.io workspace through the official Customer.io MCP, and drives the Customer.io and customerio-pack plugins' skills and commands under iGaming rules. Turns a CRM design (suppression gate, segments, topics, frequency caps, webhooks, journeys) into workspace objects in a safe, idempotent order, leaves automations in draft with responsible-gambling exits, writes a build sheet and rollback list, proves the gate with parked synthetic profiles, and audits a live workspace read-only. Can produce the design first. Use when the user asks to build, deploy or create a CRM blueprint, segment set, suppression gate or journey in Customer.io, to smoke-test a build or live gate, to audit, health-check or report on a gambling operator's Customer.io workspace, or to brief its backend team. Not for pure design with no workspace (igaming-crm-flow-architect), or generic Customer.io troubleshooting or SDK setup (customerio-pack)."
+description: "Builds, smoke-tests and audits iGaming (casino, sportsbook) CRM in a Customer.io workspace through the official Customer.io MCP, and drives Customer.io's MCP skills and commands and the customerio-pack under iGaming rules. Turns a CRM design (suppression gate, segments, topics, frequency caps, webhooks, journeys) into workspace objects in a safe, idempotent order, leaves automations in draft with responsible-gambling exits, writes a build sheet and rollback list, proves the gate with parked synthetic profiles, and audits a live workspace read-only. Can produce the design first. Use when the user asks to build, deploy or create a CRM blueprint, segment set, suppression gate or journey in Customer.io, to smoke-test a build or live gate, to audit, health-check or report on a gambling operator's Customer.io workspace, or to brief its backend team. Not for pure design with no workspace (igaming-crm-flow-architect), or generic Customer.io troubleshooting or SDK setup (customerio-pack)."
 license: MIT
 compatibility: Requires the official Customer.io MCP server (cio_* tools) for BUILD and LIVE-AUDIT; design modes work without it.
 metadata:
-  version: "1.2.0"
+  version: "1.6.0"
 ---
 
 # iGaming CRM Flow Architect Plus
 
 Designs player-lifecycle CRM for casino and sportsbook operators and builds it in
-Customer.io. The design layer is the v1.1 skill, copied in; the build layer adds a
-fixed, dependency-ordered build through the official Customer.io MCP. Customer.io's
-own skills own the platform mechanics; this skill owns the iGaming policy and the
-order. Tools are named bare (`cio_read_api`) because the server prefix differs by
+Customer.io. The design layer (blueprints, flows, segment and gate libraries)
+feeds a fixed, dependency-ordered build through the official Customer.io MCP.
+Customer.io's own skills own the platform mechanics; this skill owns the
+iGaming policy and the order. Tools are named bare (`cio_read_api`) because the server prefix differs by
 region and install (for example `mcp-eu_customer_io:cio_read_api`).
 
 ## Hard rules (every mode, in this order)
@@ -44,7 +44,7 @@ region and install (for example `mcp-eu_customer_io:cio_read_api`).
    report (or the user's recorded reason for skipping it), and run
    `scripts/validate_build_sheet.py` on the planned sheet before the first
    write and on the final sheet until it exits 0.
-8. The v1.1 design rules hold for every design artifact: real conditions and
+8. The design rules hold for every design artifact: real conditions and
    values, no placeholders; the suppression gate, `RG_EXIT_BLOCK` and the L4
    pre-send check on every marketing send; never name a client or source
    operator; market facts only from `references/markets.json`, with a
@@ -62,10 +62,10 @@ region and install (for example `mcp-eu_customer_io:cio_read_api`).
 ## Modes
 | Mode | Asked for | Protocols | Output |
 |---|---|---|---|
-| DESIGN | A blueprint, one journey, segment set, gate, RG automation or cap set, or a review of a shared export | `protocols/blueprint.md`, `protocols/flow.md`, `protocols/design-audit.md` | The v1.1 deliverables |
+| DESIGN | A blueprint, one journey, segment set, gate, RG automation or cap set, or a review of a shared export | `protocols/blueprint.md`, `protocols/flow.md`, `protocols/design-audit.md` | Blueprint, flow or design-audit findings |
 | BUILD | Create the design's objects in a Customer.io workspace | `protocols/build.md`, then `protocols/smoke.md` as stage 8b | Workspace objects in draft, build sheet, rollback list, smoke report, activation checklist |
 | SMOKE | Prove the gate and the draft journeys sort test players correctly, after a BUILD or on any workspace | `protocols/smoke.md` | Smoke report; parked `smk-` profiles; nothing started or sent |
-| LIVE-AUDIT | Review the live workspace against the libraries and explore its data | `protocols/live-audit.md` | Two-section findings ledger (Configuration audit P, Data exploration X) with owners, fixes and verify checks; markdown, plus an HTML ledger where artifacts exist; nothing written |
+| LIVE-AUDIT | Review the live workspace against the libraries and explore its data, or refresh an earlier audit | `protocols/live-audit.md` | Two-section findings ledger (Configuration audit P, Data exploration X) with owners, fixes and verify checks; markdown, plus the HTML ledger page where artifacts exist (hover previews, Agent Apply Fix, shared fix tracker); nothing written |
 
 BUILD needs a design first. When the user has none, run DESIGN (FLOW or
 BLUEPRINT) for the requested scope, then BUILD from it.
@@ -85,65 +85,18 @@ every such account without the staff flag as its own hygiene finding. Detail:
 data-analyst skill when one is installed, and says why when it is skipped
 (`references/data-packs.md`).
 
-## UI deep links (every mode)
-This table replaces the "Link patterns" table in `protocols/live-audit.md`
-and any link in a fixture or template. HOST is always
-`https://fly.customer.io`, in every region (EU workspaces too; never
-`eu.fly.customer.io`, and never the API base URL). WS is the workspace ID.
-Object pages end in `/overview`, never at the bare ID.
-
-| Object | URL |
-|---|---|
-| Automation | HOST/workspaces/WS/journeys/automations/ID/overview |
-| Broadcast | HOST/workspaces/WS/journeys/broadcasts/newsletter/ID/overview |
-| Segment | HOST/workspaces/WS/journeys/segments/ID/overview |
-| Segment people | HOST/workspaces/WS/journeys/segments/ID/people |
-| Frequency caps | HOST/workspaces/WS/settings/actions/message_frequency_limits |
-
-Build every link, and every link inside a copied prompt, from one set of
-builders, and before delivery check that no link ends at a bare numeric ID
-and none starts with another host. Spreadsheets and data files use the same
-patterns.
-
-## Customer.io plugins (every mode)
-Precedence: these hard rules, then this skill's protocols, then the live
-Customer.io skills (`cio_skills_read`), then the official `customerio`
-plugin, then the community `customerio-pack` (generic SaaS, `customerio-node`
-code, not RG-aware). Load a plugin skill or command only for the step it
-serves here; this skill keeps naming, approvals and the iGaming policy.
-
-| Step | Plugin skill or command | This skill adds |
-|---|---|---|
-| First call, any workspace mode | `customerio:customerio`: `cio_prime` first, one Customer.io MCP server only, OAuth, never handle keys | Workspace chosen every run (rule 2); use whichever server the session has |
-| BUILD 0, LIVE-AUDIT 1 | `/customerio:workspace-health` (recipes/diagnosing_workspace_health.md, fly-api/deliverability.md, fly-api/pipeline_health.md), read-only | BUILD reads headings unless an alert fires; LIVE-AUDIT files alerts as P findings |
-| BUILD 4-5 | `/customerio:build-segment` steps 2-3 (condition syntax, names exist) | SEG_ name, find by name, allowance check, one preview and approval per stage, not per segment |
-| BUILD 8 | `customerio:customerio-journeys` (fly-api) | `references/build-order.md`; never `cio_delete_api` |
-| LIVE-AUDIT 2b | `/customerio:campaign-report` (recipes/analyzing_automations.md, fly-api/automation_metrics.md) per running automation and sent broadcast | X findings; staff and test accounts apart; date range stated |
-| Journey emails, on request | `/customerio:draft-email`, `customerio:customerio-design-studio` (email_patterns, email_review.md) | Draft only, never publish or wire; content rubric (`references/kpis-and-testing.md`), market overlays, RG line, offer terms, topic unsubscribe |
-| Data in | `customerio:customerio-pipelines` (cdp-api), `customerio:customerio-sdk` (cio, mobile-sdk) | Attributes and events from `references/data-model.md` and `references/event-taxonomy.md` |
-| Backend hand-offs (owner Backend Engineer) | customerio-pack: known-pitfalls, webhooks-events, security-basics, rate-limits, reliability-patterns, multi-env-setup, prod-checklist | Cited in owner steps with the overrides below; never run against a workspace |
-| Send, webhook or 4xx troubleshooting | customerio-pack: common-errors, advanced-troubleshooting, debug-bundle; recipes/diagnosing_a_failure.md | Back here when the fix touches gate, exits, caps or topics |
-
-The other customerio-pack skills are engineering references for the
-operator's developers; their tests use a sandbox workspace and synthetic
-profiles, never production players. Where a plugin says otherwise, these win:
-- No `suppress`, `destroy`, merge or delete of a person: not for bounces
-  (webhooks-events; the workspace already suppresses hard bounces, so record
-  `email_bounced` only), not for inactive profiles (cost-tuning), not for
-  erasure requests (security-basics; route them to compliance, because RG and
-  AML records carry licence retention duties). A merge must keep the
-  strictest RG values, so it belongs to the backend.
-- Reporting-webhook signature: HMAC-SHA256 with the signing secret over
-  `v0:<X-CIO-Timestamp>:<raw body>`, compared with `X-CIO-Signature`
-  (docs.customer.io/integrations/api/webhooks). The pack hashes the body
-  alone and rejects valid deliveries; confirm hex or base64 on a test delivery.
-- Rate limits are those in `references/platform-implementation.md`, not the
-  pack's ~100 per second estimate.
-- Test sends and broadcast triggers (prod-checklist) belong to the user;
-  SMOKE (`protocols/smoke.md`) proves the gate without sending, and does not
-  replace the QA matrix in `references/qa-launch.md`.
-- `cio_delete_api`, allowed after a dry run by `customerio-journeys` and the
-  `customerio` safety lines, is never called (rule 1).
+## UI deep links and Customer.io plugins (every mode)
+- Every Customer.io UI link uses host `https://fly.customer.io` in every
+  region and ends on a page (`/overview`, or `/people` for segment members),
+  built from one set of builders. Patterns: `references/ui-links.md`;
+  validator C31.
+- Customer.io playbooks (served via `cio_skills_read`) and commands
+  (`/mcp__<server>__<command>`) serve single steps under these hard rules;
+  this skill keeps naming, approvals and the iGaming policy. Step map, precedence
+  and overrides (no suppress or person delete, webhook signature, rate
+  limits): `references/customerio-plugins.md`.
+- Platform facts never come from memory: source order, reading the docs
+  and canonical page URLs in `references/customerio-docs.md`.
 
 ## Workflow
 1. Intake: `protocols/intake-plus.md` (at most five questions; workspace,
@@ -157,59 +110,40 @@ profiles, never production players. Where a plugin says otherwise, these win:
 4. At session end: `protocols/self-refine.md`.
 
 ## Map
-Protocols:
-- `protocols/intake-plus.md` merged questions, mode choice, workspace choice.
-- `protocols/intake.md` design inputs: licence posture, markets, events, platform.
-- `protocols/blueprint.md` DESIGN, 17-section blueprint.
-- `protocols/flow.md` DESIGN, one piece.
-- `protocols/design-audit.md` DESIGN, review of a shared export; risk rubric.
-- `protocols/build.md` BUILD, stages 0-10 (stage 0 includes the readiness
-  pre-flight; stage 8b is `protocols/smoke.md`).
-- `protocols/smoke.md` SMOKE, S1-S8, cases, pre-flight, report.
-- `protocols/live-audit.md` LIVE-AUDIT, read-only pull, data exploration, ledger.
-- `protocols/self-check.md` validator, judgement pass, notice.
-- `protocols/self-refine.md` end-of-session improvement.
+Protocols (`protocols/`): `intake-plus.md` (questions, mode, workspace),
+`intake.md` (design inputs), `blueprint.md`, `flow.md`, `design-audit.md`
+(risk rubric), `build.md` (stages 0-10), `smoke.md` (S1-S8),
+`live-audit.md` (pull, data, ledger, page, refresh), `self-check.md`
+(validator, notice), `self-refine.md`.
 
-References (build layer):
-- `references/build-order.md` stage order, cio skills per stage, confirmed endpoints.
-- `references/object-naming.md` spec ID in every object name; find-by-name rules.
-- `references/workspace-safety.md` dry-run, approvals by verb, never list, sandbox vs production.
-- `references/rollback.md` what the user can remove, what never, and in which order.
-- `references/data-packs.md` handshake with a workspace-specific data-analyst
-  skill: packs, output contract, gate-readiness table for stage 0b.
+Build references (`references/`): `build-order.md` (stages, cio skills,
+endpoints), `object-naming.md`, `workspace-safety.md` (approvals, never
+list), `rollback.md`, `data-packs.md` (data-analyst handshake),
+`ui-links.md` (C31), `customerio-plugins.md` (skill files and commands per
+step, overrides), `customerio-docs.md` (docs with AI, page per topic).
 
-References (design layer, from v1.1):
-- `references/data-model.md`, `references/event-taxonomy.md` attributes, enums, events.
-- `references/segment-library.md` every SEG_* with exact logic.
-- `references/suppression-gate.md` gate, L1-L4, the calls hard rule 1 forbids.
-- `references/responsible-gambling.md` RG signals, level actions, VIP rules.
-- `references/subscription-topics.md` six topics and unsubscribe mechanics.
-- `references/journey-catalogue.md` 15 journeys, 16 dimensions, timing rule.
-- `references/journey-flows-onboarding.md`, `references/journey-flows-engagement.md`,
-  `references/journey-flows-protective.md` the journey flows.
-- `references/caps-and-priority.md` cap table, frequency caps, priority.
-- `references/liquid-patterns.md` personalisation, snippets.
-- `references/compliance-and-overlays.md`, `references/markets.json` market overlays.
-- `references/kpis-and-testing.md` KPIs, A/B rules, content rubric.
-- `references/platform-implementation.md` Customer.io facts, mapping table.
-- `references/qa-launch.md` QA matrix, launch sequence, kill switch.
-- `references/legal-question-bank.md` questions for counsel.
+Design references (`references/`): `data-model.md`, `event-taxonomy.md`,
+`segment-library.md`, `suppression-gate.md` (gate, L1-L4),
+`responsible-gambling.md`, `subscription-topics.md`, `journey-catalogue.md`,
+`journey-flows-onboarding.md`, `journey-flows-engagement.md`,
+`journey-flows-protective.md`, `caps-and-priority.md`, `liquid-patterns.md`,
+`compliance-and-overlays.md`, `markets.json`, `kpis-and-testing.md`
+(content rubric), `platform-implementation.md`, `qa-launch.md`,
+`legal-question-bank.md`.
 
-Templates: `templates/blueprint-outline.md`, `templates/journey-spec.md`,
-`templates/flow-table.md`, `templates/audit-findings.md`,
-`templates/rg-exit-block.md`, `templates/build-sheet.md`,
-`templates/rollback-list.md`, `templates/live-audit-findings.md` (ledger,
-canonical), `templates/live-audit-ledger.html` (its HTML rendering).
+Templates (`templates/`): `blueprint-outline.md`, `journey-spec.md`,
+`flow-table.md`, `audit-findings.md`, `rg-exit-block.md`, `build-sheet.md`,
+`rollback-list.md`, `live-audit-findings.md` (canonical ledger),
+`live-audit-ledger.html` (fixed script; fill its JSON only).
 
-Scripts (run, do not read; Python 3.8+, standard library only):
-- `scripts/validate_crm_output.py` checks design deliverables (`--help`).
-- `scripts/validate_build_sheet.py` checks a build sheet; exit 0 pass, 1 fail, 2 usage.
-- Fixtures in `scripts/fixtures/`: `good.md`, `bad.md`, `good-markets.md`,
-  `bad-markets.md`, `markets-stale.json`, `good-build-sheet.md`,
-  `good-created-build-sheet.md` (with its `SMOKE-REPORT.md`),
-  `stopped-build-sheet.md`, `empty-build-sheet.md`, `bad-build-sheet.md`,
-  `good-live-audit.md`, `bad-live-audit.md`;
-  commands in
-  `protocols/self-refine.md` step 5.
+Scripts (run, do not read; Python 3.8+, standard library):
+`scripts/validate_crm_output.py` (design and ledger checks, `--help`),
+`scripts/validate_build_sheet.py` (exit 0 pass, 1 fail, 2 usage). Fixtures
+for `protocols/self-refine.md` step 5, in `scripts/fixtures/`: `good.md`,
+`bad.md`, `good-markets.md`, `bad-markets.md`, `markets-stale.json`,
+`good-build-sheet.md`, `good-created-build-sheet.md` (its `SMOKE-REPORT.md`),
+`stopped-build-sheet.md`, `empty-build-sheet.md`, `bad-build-sheet.md`,
+`good-live-audit.md`, `bad-live-audit.md`.
+Evaluations: `evals/evals.md` (three prompts and pass lines).
 
 Changes are logged in `refinement-log.md`.

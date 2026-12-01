@@ -7,8 +7,11 @@ player-protection risk. It never writes.
 
 ## Contents
 - Mission
+- Progress checklist
 - Steps 1-7 (pull, data exploration, map, company and staff accounts,
   compare, ledger, self-check)
+- HTML ledger (page template, Agent Apply Fix, fix tracker, publishing)
+- Refresh (re-reading a workspace already audited)
 - Guidelines
 - Ledger reference (labels, risks, owners, link patterns, docs,
   agent and verify preambles)
@@ -22,14 +25,36 @@ and delivery data show). Each finding carries one risk value, one owner,
 deep links, an exact fix, owner steps, an agent task or none, and read-only
 verify checks, built from `cio_read_api` calls only.
 
+## Progress checklist
+Copy into the reply at the start and tick each line as its "Done when" is
+met; a long audit otherwise skips a step silently (the staff-account
+question most of all).
+
+```text
+Live audit progress (workspace WS, environment ENV):
+- [ ] 1 Workspace confirmed, cio_prime called, review skills read
+- [ ] 2 Every list pulled in full, or its call recorded as failed
+- [ ] 2b Data packs run and validated, or the skip reason recorded
+- [ ] 3 Every automation, broadcast and segment in the inventory
+- [ ] 4 Staff, company and test markers asked, counted apart, hygiene findings filed
+- [ ] 5 Every inventory item compared against the live checks
+- [ ] 6 Ledger filled: label, risk, owner, Fix, Verify on every finding
+- [ ] 7 Validator exits 0 and the fresh-context check passes
+- [ ] 8 HTML page built from the template and checked (where artifacts exist)
+- [ ] 9 Refresh only: every old finding has a status, new ones are "new"
+```
+If step 7 fails, return to step 5 for the objects it names, then repeat 6 and 7.
+
 ## Steps
 1. Confirm the workspace ID and environment from intake-plus, call
    `cio_auth_status` and `cio_prime`, and read fly-api/automation_review.md,
-   fly-api/segment_conditions.md and fly-api/frequency_caps.md with
-   `cio_skills_read`. Use `cio_read_api` only; `cio_write_api` and
+   fly-api/broadcast_review.md, fly-api/segment_conditions.md and
+   fly-api/frequency_caps.md with `cio_skills_read`
+   (`references/customerio-plugins.md` maps the rest). Use `cio_read_api` only; `cio_write_api` and
    `cio_delete_api` are not called in this mode, and a POST-only read is
    skipped and recorded as "not evidenced". Note the region from
-   `cio_auth_status` (it sets the link host in step 6). Done when the
+   `cio_auth_status` for the eyebrow and the prompts; it never changes the
+   link host (references/ui-links.md). Done when the
    workspace is confirmed and the three skills are read.
 2. Pull, reading full objects where a field's absence would become a finding
    (a field is missing only when the API returns it empty, never because a
@@ -97,6 +122,11 @@ verify checks, built from `cio_read_api` calls only.
    - Message actions marked automatic in a draft or stopped marketing
      automation that lacks the gate (it would send on start).
    - A reporting webhook feeding the counter service exists and is enabled.
+   - No marketing automation has an `llm_action` that writes message copy
+     or offer terms (fly-api/llm_actions.md): generated text per player
+     cannot pass the content rubric or compliance sign-off before it sends.
+     Owner Compliance & RG Officer; a classify or score action is checked
+     only for what it branches on.
    Done when every inventory item has been compared.
 6. Ledger: fill `templates/live-audit-findings.md`.
    - Label and sort with the risk rubric of `protocols/design-audit.md` step 4
@@ -124,14 +154,80 @@ verify checks, built from `cio_read_api` calls only.
      `references/markets.json` row, footer.
    - Markdown is the canonical deliverable: header, summary, the two section
      tables, then the per-finding blocks in that order. When the host offers
-     artifacts, also render the same content into
-     `templates/live-audit-ledger.html` (risk and owner filters, copy buttons
-     for the owner instructions, checklist, agent task and verify prompt) and
-     publish it; it never holds more than the markdown.
+     artifacts, also build the page from `templates/live-audit-ledger.html`
+     by the "HTML ledger" section below and publish it. Its findings content
+     equals the markdown; it adds only the hover preview, the refresh status,
+     Agent Apply Fix and the shared fix tracker.
    Done when every finding has a label, one risk, one owner, a Fix and at
    least one Verify check, and both sections have a count.
 7. Run `protocols/self-check.md` with `--mode audit` on the markdown ledger.
-   Exit 1: fix the ledger and re-run. Done when it exits 0.
+   Exit 1: fix the ledger and re-run. Then hand the ledger to a fresh-context
+   subagent that did not write it, with read-only tools only
+   (`cio_auth_status`, `cio_read_api`): for every player-protection and
+   compliance finding it GETs each object in full, checks that the quoted
+   condition matches what the API returns (decoded, and an
+   `attribute_change` leaf read as a current-value check), and runs two
+   Verify checks per finding. A finding is only as strong as its quote:
+   owners act on it in production, and a misread condition sends them
+   after a defect that is not there. For each mismatch: correct or drop the
+   finding, return to step 5 for that object, then repeat 6 and 7. Done when
+   the validator exits 0 and the subagent reports no mismatch.
+
+## HTML ledger
+The page is the template's fixed script plus one JSON block. Never rewrite the
+script for a workspace; every audit and refresh fills the JSON only.
+1. Copy `templates/live-audit-ledger.html` to the output folder. Fill
+   `#ledger-data`: workspace, region, environment, eyebrow, title, lede,
+   facts, note (Not evidenced, the staff and test group, and after a refresh
+   what changed), footer, `docs` and `data` maps, the two `sections` (with
+   their data keys and the "Effect on the configuration audit" lines) and one
+   `findings` entry per ledger finding. Owner keys: `co`, `crm`, `be`,
+   `risk`. Data exploration findings may carry `sub` (for example "Fraud",
+   "Consent", "Data quality"); findings with the same `sub` sit together.
+2. Objects are `{type, id}` with type `automation`, `broadcast`, `segment`,
+   `segmentPeople` or `caps`; the script builds every URL by
+   `references/ui-links.md`. Never write a Customer.io URL into the JSON. `docs` keys
+   point at official docs.customer.io pages; `data` keys point at files
+   published with the page (`data/...`, aggregated, no personal data).
+3. Buttons follow from the fields, so omit a field rather than fill it with
+   filler: `person` gives Instructions and Checklist (to the owner role),
+   `agentTask` gives Task, `verify` gives Verify (read-only). Each button
+   previews its exact text and recipient on hover (tap on touch screens).
+4. Agent Apply Fix: set `apply` only when the remaining Customer.io change
+   can be made through the live `fly-api` skill (`cio_skills_read`) with
+   nothing from a person but the approval of each dry run; not when the
+   account's "Edit live data" is off for a running object
+   (`references/customerio-plugins.md`). `scope: "full"` when that is the
+   whole fix (the card then shows only Agent Apply Fix); `scope: "mixed"`
+   when a person must do the rest, with `humanOwner` and `human {steps,
+   check}` (the card shows Agent Apply Fix plus that person's Instructions
+   and Checklist). Fill `expect` (the state the agent must find before
+   writing, from this run's reads), `skills` (fly-api skills to read),
+   `changes` (exact fields and values) and `verify` (read-backs). Never for a
+   start, stop, send, delete, profile write, backend change or compliance
+   decision; never on a finding whose status is `fixed`.
+5. Status: `status` and `statusNote` stay null on a first audit; a refresh
+   sets them (see Refresh) and `statusDate`. The Agent Apply Fix button shows
+   the fix tracker's state when someone set one, else the audit status.
+6. Publish with capabilities `{db: {}, user: {scopes: ["profile"]}}`; the
+   fix tracker keeps one doc per finding key in collection `fixes`
+   (`{state, by, at}`; states not_started, in_progress, applied, verified,
+   wont_fix). Keep finding keys stable across refreshes so recorded states
+   stay attached. Republish to the same artifact; omit `capabilities` on a
+   republish so the declaration carries forward.
+7. Check before delivery: render the page headless and confirm every card
+   renders, every button opens its preview, no link ends at a bare ID or
+   uses another host, and the JSON holds no personal data or brand name.
+
+## Refresh
+When the user asks to refresh an audit already delivered: choose the
+workspace again (hard rule 2), re-run steps 2-5 read-only, then for each
+existing finding read its Verify checks and set `status`: `fixed` (every
+check passes), `partly`, or `open`, with a one-line `statusNote` quoting
+what was read. New defects become new findings with `status: "new"` and the
+next free label; never renumber old findings. Re-assess `apply` for every
+finding not fixed, write a dated `data/findings-YYYY-MM-DD.md` with the
+change list, update the markdown ledger, and republish the page.
 
 ## Guidelines
 - Pattern: one finding per defect; a missing exit on three automations is
@@ -156,32 +252,13 @@ which takes the same values):
 - Risk: player-protection | compliance | revenue | hygiene.
 - Owner: Compliance & RG Officer | CRM Manager | Backend Engineer |
   Fraud & AML Analyst.
-- Link patterns: HOST is https://fly.customer.io (US) or
-  https://eu.fly.customer.io (EU), from the region in `cio_auth_status`; WS
-  is the workspace ID.
-
-  | Object | URL |
-  |---|---|
-  | Automation | HOST/workspaces/WS/journeys/automations/ID/overview |
-  | Broadcast | HOST/workspaces/WS/journeys/broadcasts/newsletter/ID |
-  | Segment | HOST/workspaces/WS/journeys/segments/ID |
-  | Segment people | HOST/workspaces/WS/journeys/segments/ID/people |
-  | Frequency caps | HOST/workspaces/WS/settings/actions/message_frequency_limits |
-- Docs: official docs.customer.io pages only, for example:
-
-  | Topic | URL |
-  |---|---|
-  | Broadcasts | https://docs.customer.io/journeys/newsletters/ |
-  | How segments work | https://docs.customer.io/messaging/segmentation/segments/ |
-  | Data-driven segments | https://docs.customer.io/messaging/segmentation/data-driven-segments/ |
-  | Exit conditions | https://docs.customer.io/journeys/send/campaigns/exit-conditions/ |
-  | Automation settings | https://docs.customer.io/messaging/send/campaigns/overview/ |
-  | Automation states | https://docs.customer.io/journeys/send/campaigns/statuses/ |
-  | Set up frequency limits | https://docs.customer.io/messaging/send/message-limits/set-up-message-limits/ |
-  | Subscription topics | https://docs.customer.io/messaging/channels/subscriptions/overview/ |
-  | Subscription center | https://docs.customer.io/messaging/channels/subscriptions/center/ |
-  | Webhook actions | https://docs.customer.io/messaging/send/workflows/webhooks/action/ |
-  | Track API (identify) | https://docs.customer.io/api/track |
+- Link patterns: references/ui-links.md (host https://fly.customer.io in
+  every region; object pages end in /overview). The validator checks them
+  as C31.
+- Docs: official docs.customer.io pages only, cited by the page URLs in
+  `references/customerio-docs.md` (read a page as Markdown by adding `.md`;
+  never cite a `/journeys/...` or `/api/...` path, which only redirect;
+  C31 checks it).
 - Agent task: the fixed preamble below, then the steps; or `null` when the fix
   is a backend change, a compliance decision, or a start, stop, archive,
   send or delete.
@@ -194,6 +271,11 @@ which takes the same values):
   test-send or trigger anything; never call cio_delete_api; never write to
   people; never read or repeat secrets. When done, read each changed object
   back and report its ID, name and changed fields."
+- Apply preamble (for the Agent Apply Fix button): the page builds it from
+  the agent preamble, plus "Re-read every object first; if it no longer
+  matches the expected state below, stop and tell me what changed", the
+  expected state, the changes, the read-back checks, and a closing line
+  APPLIED, PARTLY APPLIED or NOT APPLIED.
 - Verify preamble (for the HTML copy button): "Read-only verification.
   Workspace WS. Call cio_auth_status, then use only cio_read_api (GET). Read
   full objects: a field is missing only when the API returns it empty. Decode
