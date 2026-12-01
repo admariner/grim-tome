@@ -86,7 +86,7 @@ Customer.io skill paths, not files in this skill.
 | 1 | fly-api/segment_conditions.md (Resolve Names) | Attribute and event names from `GET /attributes` and `GET /event_names`; a never-sent attribute under negation matches everyone |
 | 2 | fly-api/subscriptions.md | Topic fields, `opt_in`, assignment to automations and to single message actions (`subscription_topic_messages/update`) |
 | 3 | fly-api/content.md (Snippets) | Snippet create body; templates reference snippets as `{{ snippets.name }}` |
-| 4-5 | fly-api/segments.md, fly-api/data_driven_segments.md, fly-api/segment_conditions.md | Allowance check before every create, `attribute_change` leaf shape, `one_of`, negation by `inverse` pair, whole-day windows, nesting depth 1 |
+| 4-5 | fly-api/segments.md, fly-api/data_driven_segments.md, fly-api/segment_conditions.md, fly-api/segment_lookback.md | Plan lookback cap on event conditions (`GET /v1/accounts/{account_id}`, `account.gated_features.conditions_lookback_days`), allowance check before every create, `attribute_change` leaf shape, `one_of`, negation by `inverse` pair, whole-day windows, nesting depth 1 |
 | 6 | fly-api/frequency_caps.md, fly-api/message_throttling.md | Named caps replace the legacy workspace limit; rate limits are not caps |
 | 7 | fly-api/webhooks.md | Reporting webhooks versus webhook configurations; secrets never in chat |
 | 8 | fly-api/automations.md, fly-api/automation_triggers.md, fly-api/automation_filters.md, fly-api/automation_lifecycle.md, fly-api/flow_control.md, fly-api/delays.md, fly-api/await_completion.md | Create flow, `update_type` routing, full edge lists, filter encodings, exit-condition DSL, Wait Until shape, state transitions never sent |
@@ -97,7 +97,7 @@ Customer.io skill paths, not files in this skill.
 ## Confirmed resources and endpoints
 All paths start `/v1/environments/{environment_id}`; IDs are integers passed as
 strings. Reads go through `cio_read_api`, writes through `cio_write_api` with
-`dry_run` first. `cio_delete_api` is never used.
+`dry_run` first. Never `cio_delete_api` (hard rule 1).
 
 | Stage | `cio_schema` resource | Read | Write (after approval) |
 |---|---|---|---|
@@ -206,7 +206,9 @@ their fields from the request:
 ## Mechanics to confirm in the workspace
 These are not settled by the Customer.io skills or the schema; each is marked
 "(verify in workspace)" wherever a protocol relies on it, and the build stops
-and asks rather than guessing.
+and asks rather than guessing. Read the docs page for the mechanic first
+(`references/customerio-docs.md`), but only a GET in the workspace clears
+the mark.
 - Whether one frequency cap may hold two email rules with different windows
   (daily and weekly). The schema allows a rule list; if the API refuses, stop
   and ask; never drop the weekly rule silently. (verify in workspace)
