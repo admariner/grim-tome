@@ -1,6 +1,6 @@
 # iGaming CRM Expansion Pack (Beta)
 
-One first-party skill by admariner, authored and synced as a claude.ai account skill and seated here as a beta expansion pack. MIT licensed; the license ships beside this file as [`LICENSE`](LICENSE). Source: the claude.ai account skill `igaming-crm-flow-architect-plus` v1.6.0 (no public URL). That account copy is the source of truth.
+One first-party skill by admariner, authored and synced as a claude.ai account skill and seated here as a beta expansion pack. MIT licensed; the license ships beside this file as [`LICENSE`](LICENSE). Source: the claude.ai account skill `igaming-crm-flow-architect-plus` v1.2.0 (no public URL). That account copy is the source of truth.
 
 `/igaming-crm-flow-architect-plus` designs player-lifecycle CRM for casino and sportsbook operators and builds it in Customer.io through the official Customer.io MCP: suppression gate, segments, subscription topics, frequency caps, webhooks and journeys, in a fixed, dependency-ordered, idempotent build.
 

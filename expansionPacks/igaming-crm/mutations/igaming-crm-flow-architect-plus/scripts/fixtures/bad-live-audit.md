@@ -17,8 +17,6 @@ Facts: 4 automations (1 running) · Nothing was written to the workspace.
 - Risk: urgent
 - Owner: CRM Manager
 - Area: Exit conditions
-- Docs: [Exit conditions](https://docs.customer.io/journeys/send/campaigns/exit-conditions/)
-- Objects: [Automation 13](https://eu.fly.customer.io/workspaces/100001/journeys/automations/13/overview), [Broadcast 8](https://fly.customer.io/workspaces/100001/journeys/broadcasts/newsletter/8)
 - Finding: Exits only on segment 25.
 - Fix: Add the RG exits.
 - Agent task: Update the exit conditions of automation 13 now.
