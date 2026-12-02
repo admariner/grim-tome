@@ -1,482 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Workspace Audit Ledger</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500;62..125,700;62..125,800&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
-<style>
-/* Layout: an audit ledger. Summary band and filters on top, then one card per finding,
-   each with a risk stripe, owner, deep links and hand-off buttons. */
-:root{
-  --bg:#f3f5f8; --surface:#ffffff; --sunk:#e9edf2; --ink:#141c26; --muted:#56616e; --line:#d7dde5;
-  --accent:#1d4ccc; --accent-ink:#ffffff; --accent-soft:#e3eafb;
-  --pp:#b8322a; --pp-soft:#fbe7e5; --co:#a8650a; --co-soft:#fbefdc; --rev:#24735f; --rev-soft:#dff1ea; --hy:#5f6874; --hy-soft:#e8ebef;
-  --shadow:0 1px 2px rgba(20,28,38,.06),0 6px 24px rgba(20,28,38,.06);
-  --f-display:"Archivo","Helvetica Neue",Arial,sans-serif;
-  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0f141b; --surface:#161d26; --sunk:#1d2631; --ink:#e6ebf1; --muted:#9aa5b2; --line:#2a3542;
-  --accent:#7ea2ff; --accent-ink:#0b1220; --accent-soft:#1c2a4a;
-  --pp:#ff7a6e; --pp-soft:#3a1d1b; --co:#f0b252; --co-soft:#37290f; --rev:#5fd1ad; --rev-soft:#123228; --hy:#a4adb8; --hy-soft:#232c37;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.3); color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0f141b; --surface:#161d26; --sunk:#1d2631; --ink:#e6ebf1; --muted:#9aa5b2; --line:#2a3542;
-  --accent:#7ea2ff; --accent-ink:#0b1220; --accent-soft:#1c2a4a;
-  --pp:#ff7a6e; --pp-soft:#3a1d1b; --co:#f0b252; --co-soft:#37290f; --rev:#5fd1ad; --rev-soft:#123228; --hy:#a4adb8; --hy-soft:#232c37;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.3); color-scheme:dark}
-
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
-.wrap{max-width:1080px;margin:0 auto;display:grid;gap:28px}
-a{color:var(--accent);text-underline-offset:2px}
-a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-.mono{font-family:var(--f-mono);font-size:.86em}
-
-header.top{display:grid;gap:14px}
-.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-h1{font-family:var(--f-display);font-stretch:78%;font-weight:800;font-size:clamp(30px,5.2vw,48px);line-height:1.02;margin:0;text-wrap:balance;letter-spacing:-.01em}
-.lede{max-width:68ch;color:var(--muted);margin:0}
-.facts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
-.facts b{color:var(--ink);font-weight:600}
-
-.band{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:14px}
-.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--sunk)}
-.bar span{display:block;height:100%}
-.legend{display:flex;flex-wrap:wrap;gap:10px 22px}
-.legend div{display:flex;align-items:baseline;gap:8px}
-.legend .n{font-family:var(--f-display);font-stretch:85%;font-weight:800;font-size:26px;font-variant-numeric:tabular-nums;line-height:1}
-.legend .l{font-size:13px;color:var(--muted)}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none;transform:translateY(-2px)}
-.note{font-size:13px;color:var(--muted);margin:0;max-width:80ch}
-
-.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line)}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.group .gl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:2px}
-.chip{font:500 13px/1 var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 11px;border-radius:999px;cursor:pointer}
-.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.search{flex:1 1 200px;min-width:0;font:400 14px var(--f-body);padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
-.count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-
-.list{display:grid;gap:14px}
-.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px 16px 22px;display:grid;gap:12px;scroll-margin-top:80px}
-.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:10px 0 0 10px;background:var(--stripe)}
-.card:target{box-shadow:0 0 0 2px var(--accent)}
-.head{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
-.pn{font-family:var(--f-display);font-stretch:80%;font-weight:800;font-size:22px;line-height:1;font-variant-numeric:tabular-nums;min-width:2.4ch}
-.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
-.risk{background:var(--rs);color:var(--stripe)}
-.owner{background:var(--accent-soft);color:var(--accent)}
-.area{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
-.anchor{margin-left:auto;font-size:12px;color:var(--muted);text-decoration:none}
-.anchor:hover{color:var(--accent)}
-h2{font-family:var(--f-display);font-stretch:92%;font-weight:700;font-size:18px;line-height:1.25;margin:0;text-wrap:balance}
-.kv{display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 14px}
-.kv dt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:3px}
-.kv dd{margin:0;min-width:0;max-width:78ch}
-.links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
-.links a{display:inline-flex;gap:5px;align-items:center;text-decoration:none}
-.links a:hover{text-decoration:underline}
-.links .lab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);flex-basis:100%}
-.lk{display:flex;flex-wrap:wrap;gap:6px 14px;flex-basis:100%}
-.ext{font-size:10px;opacity:.7}
-.btns{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;border-top:1px dashed var(--line);padding-block:12px 0}
-.cb{font:600 13px/1.1 var(--f-body);display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);cursor:pointer}
-.cb:hover{border-color:var(--accent)}
-.cb .who{font:500 10px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 5px;border-radius:4px;background:var(--surface);color:var(--muted)}
-.cb.agent .who{background:var(--accent);color:var(--accent-ink)}
-.cb.done{border-color:var(--rev);color:var(--rev)}
-.empty{padding:28px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:10px}
-
-.pop{position:fixed;z-index:20;width:min(520px,calc(100vw - 32px));max-height:min(62vh,560px);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
-.pop .ph{display:grid;gap:3px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--sunk)}
-.pop .ph .t{font-weight:600;font-size:13px}
-.pop .ph .r{font-size:12px;color:var(--muted)}
-.pop .ph .r b{color:var(--ink);font-weight:600}
-.pop pre{margin:0;padding:12px 14px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:400 12.5px/1.55 var(--f-mono);color:var(--ink)}
-.pop .pf{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
-.pop .pf button{font:600 13px var(--f-body);padding:8px 14px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer}
-.pop .pf .x{background:var(--sunk);color:var(--ink)}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;padding:10px 16px;border-radius:8px;z-index:30;max-width:calc(100vw - 32px)}
-.sec{display:grid;gap:10px;padding-top:18px}
-.sec h3{font-family:var(--f-display);font-stretch:80%;font-weight:800;font-size:clamp(22px,3.4vw,30px);line-height:1.1;margin:0;text-wrap:balance}
-.sec .sd{margin:0;color:var(--muted);max-width:78ch}
-.sec .dl{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
-.sub{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:8px;border-top:1px solid var(--line);margin-top:6px}
-.effects{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:0;display:grid;gap:8px}
-.effects li{max-width:80ch}
-.nav{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;font-weight:600}
-.pill.st{border:1px solid currentColor}
-.st-fixed{color:var(--rev);background:var(--rev-soft)}
-.st-partly{color:var(--co);background:var(--co-soft)}
-.st-open{color:var(--pp);background:var(--pp-soft)}
-.st-new{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
-.kv dd.now{font-weight:500}
-.sbar{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
-.sbar b{color:var(--ink);font-variant-numeric:tabular-nums}
-.cb.apply{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.cb.apply .who{background:var(--accent-ink);color:var(--accent)}
-.cb.apply:hover{filter:brightness(1.08)}
-.sti{font:600 11px/1 var(--f-body);padding:3px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
-.cb .sti,.pop .sti{background:var(--surface)}
-#popS{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-#popS[hidden]{display:none}
-.trk{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13px}
-.trk label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.fxsel{font:600 13px var(--f-body);padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
-.fxsel:disabled{opacity:.7}
-.trkmeta{color:var(--muted);font-size:12px}
-.fx-not_started{color:var(--muted)}
-.fx-in_progress{color:var(--co);border-color:var(--co)}
-.fx-applied{color:var(--accent);border-color:var(--accent)}
-.fx-verified{color:var(--rev);border-color:var(--rev)}
-.fx-wont_fix{color:var(--hy);border-color:var(--hy)}
-footer{font-size:13px;color:var(--muted);display:grid;gap:8px;max-width:80ch}
-@media (max-width:560px){.kv{grid-template-columns:1fr}.kv dt{padding-top:0}.anchor{margin-left:0}}
-@media (prefers-reduced-motion:no-preference){.cb,.chip{transition:border-color .15s,background .15s}}
-</style>
-
 <!--
-LIVE-AUDIT ledger page (skill template, v1.3.0).
-Fill ONLY the JSON in #ledger-data. The script below is fixed: do not hand-edit it
-per workspace, so every audit and every refresh renders and behaves the same.
-Rules (protocols/live-audit.md, "HTML ledger"):
-- Findings content (label, risk, owner, objects, finding, fix, docs, data, steps,
-  checks, agent task, verify) equals the markdown ledger. The page adds only the
-  hover preview, the refresh status, Agent Apply Fix and the shared fix tracker.
-- Objects are {type, id}; the page builds every URL (references/ui-links.md).
-  Never put a Customer.io URL in the JSON. Types: automation, broadcast, segment,
-  segmentPeople, caps (no id).
-- docs and data entries are keys into the "docs" and "data" maps. Data URLs are
-  relative paths of files published with the page (data/...).
-- status is null on a first audit; after a refresh it is fixed|partly|open|new and
-  statusNote says what the refresh read.
-- apply is set only when every remaining Customer.io change can be made through
-  the live fly-api skill (cio_skills_read) with nothing but the user's approval of each dry
-  run (scope "full"), or when the Customer.io part can and a person must do the
-  rest (scope "mixed", with humanOwner and human {steps, check}). Never for a
-  start, stop, send, delete, profile write or backend change. A finding with
-  status "fixed" never shows Apply.
-- Publish with capabilities {db:{}, user:{scopes:["profile"]}} for the shared fix
-  tracker (collection "fixes", one doc per finding key). Without them the page
-  still works and shows "Shared status is not available in this view".
-- No player data: no emails, names, IDs of people. Brand never named.
+Skeleton for the HTML rendering of a LIVE-AUDIT ledger. The markdown ledger
+(templates/live-audit-findings.md) is canonical; this page shows the same
+content and nothing more. Fill only the JSON in #ledger-data: header fields,
+facts, notEvidenced, sections, effects and findings. No player data, ever.
+Link patterns, docs and the agent and verify preambles are in
+protocols/live-audit.md, "Ledger reference"; "host" is the region's app host.
 -->
+<style>
+:root{--bg:#f3f5f8;--surface:#fff;--sunk:#e9edf2;--ink:#141c26;--muted:#56616e;--line:#d7dde5;
+--accent:#1d4ccc;--accent-ink:#fff;--accent-soft:#e3eafb;
+--pp:#b8322a;--pp-soft:#fbe7e5;--co:#a8650a;--co-soft:#fbefdc;--rev:#24735f;--rev-soft:#dff1ea;--hy:#5f6874;--hy-soft:#e8ebef;
+--f-body:system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141b;--surface:#161d26;--sunk:#1d2631;--ink:#e6ebf1;--muted:#9aa5b2;--line:#2a3542;
+--accent:#7ea2ff;--accent-ink:#0b1220;--accent-soft:#1c2a4a;--pp:#ff7a6e;--pp-soft:#3a1d1b;--co:#f0b252;--co-soft:#37290f;--rev:#5fd1ad;--rev-soft:#123228;--hy:#a4adb8;--hy-soft:#232c37;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f141b;--surface:#161d26;--sunk:#1d2631;--ink:#e6ebf1;--muted:#9aa5b2;--line:#2a3542;
+--accent:#7ea2ff;--accent-ink:#0b1220;--accent-soft:#1c2a4a;--pp:#ff7a6e;--pp-soft:#3a1d1b;--co:#f0b252;--co-soft:#37290f;--rev:#5fd1ad;--rev-soft:#123228;--hy:#a4adb8;--hy-soft:#232c37;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);padding:28px 16px 64px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:24px}
+a{color:var(--accent)}
+.eyebrow{font:12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:6px 0}
+.lede,.note,.sd,footer{color:var(--muted);max-width:78ch}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.facts b{color:var(--ink)}
+.band,.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--sunk)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;font-size:13px}
+.legend b{font-size:22px;margin-right:6px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);z-index:5}
+.chip{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 11px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.gl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card{position:relative;padding-left:22px;display:grid;gap:10px;margin-top:12px}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:10px 0 0 10px;background:var(--stripe)}
+.head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pn{font-weight:800;font-size:20px}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px}
+.risk{background:var(--rs);color:var(--stripe)}.owner{background:var(--accent-soft);color:var(--accent)}
+.area{font-size:12px;color:var(--muted);text-transform:uppercase}
+h2{font-size:18px;margin:0}h3{font-size:clamp(22px,3.4vw,28px);margin:18px 0 4px}
+dl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 14px;margin:0}
+dt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:3px}dd{margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;border-top:1px dashed var(--line);padding-top:12px}
+.cb{font:600 13px var(--f-body);padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);cursor:pointer}
+.cb.agent{border-color:var(--accent)}.cb.done{border-color:var(--rev);color:var(--rev)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:13px}
+@media (max-width:560px){dl{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
 <div class="wrap">
-  <header class="top">
+  <header>
     <div class="eyebrow" id="eyebrow"></div>
     <h1 id="title"></h1>
     <p class="lede" id="lede"></p>
     <div class="facts" id="facts"></div>
-    <nav class="nav" id="nav" aria-label="Sections"></nav>
   </header>
-
   <section class="band" aria-label="Findings by risk">
-    <div class="bar" id="bar"></div>
-    <div class="legend" id="legend"></div>
-    <div class="sbar" id="sbar"></div>
-    <div class="sbar" id="tbar"></div>
-    <p class="note" id="note"></p>
+    <div class="bar" id="bar"></div><div class="legend" id="legend"></div>
+    <p class="note" id="notev"></p>
   </section>
-
   <div class="controls" role="toolbar" aria-label="Filter findings">
-    <div class="group" id="statusChips"></div>
-    <div class="group" id="riskChips"><span class="gl">Risk</span></div>
-    <div class="group" id="ownerChips"><span class="gl">Owner</span></div>
-    <input class="search" id="q" type="search" placeholder="Search findings, objects, IDs" aria-label="Search findings">
-    <span class="count" id="count"></span>
+    <span class="gl">Risk</span><span id="riskChips"></span>
+    <span class="gl">Owner</span><span id="ownerChips"></span>
   </div>
-
-  <main class="list" id="list"></main>
-
+  <main id="list"></main>
   <footer id="footer"></footer>
 </div>
-
-<div class="pop" id="pop" hidden role="dialog" aria-live="polite">
-  <div class="ph"><div class="t" id="popT"></div><div class="r" id="popR"></div><div class="r" id="popS" hidden></div></div>
-  <pre id="popB"></pre>
-  <div class="pf"><span id="popHint">Click the button to copy</span><span><button class="x" id="popClose" type="button">Close</button> <button id="popCopy" type="button">Copy</button></span></div>
-</div>
 <div class="toast" id="toast" hidden></div>
-
 <script type="application/json" id="ledger-data">
 {
-  "workspace": "[[WORKSPACE_ID]]",
-  "region": "[[US|EU]]",
-  "environment": "[[sandbox|production]]",
-  "statusDate": null,
-  "eyebrow": "Live audit · Customer.io [[REGION]] · workspace [[WORKSPACE_ID]] · [[ENVIRONMENT]] · audited [[YYYY-MM-DD]]",
-  "title": "Workspace [[WORKSPACE_ID]] Audit",
-  "lede": "A read-only review of the live CRM configuration against the iGaming player-protection rules. Every finding has an owner and a ready-to-send hand-off. Hover a button to preview what it copies and who it is for, then click to copy.",
+  "eyebrow": "Live audit · Customer.io [[REGION]] · workspace [[WORKSPACE_ID]] · [[ENVIRONMENT]] · [[YYYY-MM-DD]]",
+  "title": "Workspace [[WORKSPACE_ID]] audit",
+  "lede": "[[LEDE]]",
   "facts": ["[[N]] automations ([[N]] running)", "[[N]] sent broadcasts", "[[N]] segments", "[[N]] frequency caps", "[[N]] topics", "[[N]] profiles", "Nothing was written to the workspace"],
-  "note": "Not evidenced: [[ITEMS]]. Company, staff and test accounts: [[MARKERS]], [[N]] counted apart. [[After a refresh: what changed since the last read, one short paragraph.]]",
-  "footer": [
-    "Agent prompts assume a Claude session connected to the Customer.io MCP ([[REGION]]). Every task prompt asks for a dry run and your approval before any write, and none of them starts, stops, sends or deletes anything.",
-    "Legal/compliance review required: have qualified legal and compliance counsel review this design in every target jurisdiction before deployment."
-  ],
-  "docs": {
-    "exits": {"label": "Exit conditions", "url": "https://docs.customer.io/messaging/send/automations/exit-conditions/"},
-    "caps": {"label": "Set up frequency limits", "url": "https://docs.customer.io/messaging/send/message-limits/set-up-message-limits/"}
-  },
-  "data": {
-    "packs": {"label": "Data exploration packs (markdown)", "url": "data/[[FILE]].md"}
-  },
+  "notEvidenced": "Not evidenced: [[ITEMS]]",
+  "agentPreamble": "[[AGENT_TASK_PREAMBLE from the Ledger reference]]",
+  "verifyPreamble": "[[VERIFY_PREAMBLE from the Ledger reference]]",
   "sections": [
-    {"id": "audit", "prefix": "P", "title": "Configuration audit", "desc": "Automations, broadcasts, segments, caps, topics and webhooks compared with the player-protection rules.", "data": [], "effects": []},
-    {"id": "explore", "prefix": "X", "title": "Data exploration", "desc": "[[What the profile and delivery data show, or: Data exploration skipped: REASON]]", "data": ["packs"], "effects": ["[[P_LABEL]]: [[HOW_AN_X_FINDING_CONFIRMS_WEAKENS_OR_CORRECTS_IT]]"]}
+    {"id": "audit", "prefix": "P", "title": "Configuration audit", "desc": "Automations, broadcasts, segments, caps, topics and webhooks against the player-protection rules."},
+    {"id": "explore", "prefix": "X", "title": "Data exploration", "desc": "[[What the profile and delivery data show, or: Data exploration skipped: REASON]]"}
   ],
+  "effects": ["[[P_LABEL]]: [[EFFECT]]"],
   "findings": [
-    {"key": "p1", "label": "P1", "sec": "audit", "sub": null, "risk": "player-protection", "owner": "crm", "area": "[[AREA]]",
-     "title": "[[TITLE]]",
-     "objects": [{"type": "automation", "id": "[[ID]]"}, {"type": "segment", "id": "[[ID]]"}],
-     "finding": "[[FINDING_WITH_LIVE_CONDITION_QUOTED]]", "fix": "[[EXACT_FIX]]",
-     "docs": ["exits"], "data": [],
-     "person": {"steps": ["[[STEP]]"], "check": ["[[DONE_WHEN]]"]},
-     "agentTask": {"steps": ["Read [[CIO_SKILL]] with cio_skills_read.", "GET [[OBJECT]] in full.", "Prepare [[CHANGE]] with dry_run true.", "Show me the preview and wait for my approval. Do not change the automation state."]},
-     "verify": {"checks": ["GET [[PATH]]: [[FIELD]] must [[VALUE]]."]},
-     "status": null, "statusNote": null,
-     "apply": {"scope": "full", "expect": ["[[CURRENT_STATE_THE_AGENT_MUST_FIND]]"], "skills": ["fly-api/[[SKILL]].md"], "changes": ["[[CHANGE]]"], "verify": ["[[READ_BACK_CHECK]]"], "humanOwner": null, "human": null}},
-    {"key": "x1", "label": "X1", "sec": "explore", "sub": "[[SUBSECTION, e.g. Fraud]]", "risk": "hygiene", "owner": "be", "area": "[[AREA]]",
-     "title": "[[TITLE]]",
-     "objects": [{"type": "caps"}],
-     "finding": "[[FINDING_WITH_COUNT_AND_BASIS]]", "fix": "[[EXACT_FIX]]",
-     "docs": ["caps"], "data": ["packs"],
-     "person": {"steps": ["[[STEP]]"], "check": ["[[DONE_WHEN]]"]},
-     "agentTask": null,
-     "verify": {"checks": ["[[READ_ONLY_CHECK]]"]},
-     "status": null, "statusNote": null, "apply": null}
-  ]
+    {"label": "P1", "risk": "player-protection", "owner": "CRM Manager", "area": "[[AREA]]", "title": "[[TITLE]]",
+     "objects": [{"label": "Automation [[ID]]", "url": "[[HOST]]/workspaces/[[WORKSPACE_ID]]/journeys/automations/[[ID]]/overview"}],
+     "finding": "[[FINDING]]", "fix": "[[FIX]]",
+     "docs": [{"label": "Exit conditions", "url": "https://docs.customer.io/journeys/send/campaigns/exit-conditions/"}],
+     "data": [], "steps": ["[[STEP]]"], "done": ["[[CHECK]]"],
+     "agentTask": ["Read [[CIO_SKILL]] with cio_skills_read.", "GET [[OBJECT]] in full.", "Prepare [[CHANGE]] with dry_run true.", "Show me the preview and wait for my approval. Do not change the automation state."],
+     "verify": ["GET [[PATH]]: [[FIELD]] must [[VALUE]]."]}
+  ],
+  "footer": ["Agent prompts assume a Claude session connected to the Customer.io MCP ([[REGION]]). Every task prompt asks for a dry run and your approval before any write, and none of them starts, stops, sends or deletes anything.",
+    "Legal/compliance review required: have qualified legal and compliance counsel review this design in every target jurisdiction before deployment."]
 }
 </script>
 <script>
 (function(){
 const L=JSON.parse(document.getElementById('ledger-data').textContent);
-/* ---------- fixed vocabulary ---------- */
-const HOST='https://fly.customer.io';           /* references/ui-links.md: every region */
-const W=HOST+'/workspaces/'+L.workspace;
-const OBJ={
-  automation:id=>({label:'Automation '+id,url:W+'/journeys/automations/'+id+'/overview'}),
-  broadcast:id=>({label:'Broadcast '+id,url:W+'/journeys/broadcasts/newsletter/'+id+'/overview'}),
-  segment:id=>({label:'Segment '+id,url:W+'/journeys/segments/'+id+'/overview'}),
-  segmentPeople:id=>({label:'Profiles in segment '+id,url:W+'/journeys/segments/'+id+'/people'}),
-  caps:()=>({label:'Message frequency limits',url:W+'/settings/actions/message_frequency_limits'})
-};
-const ROLES={co:'Compliance & RG Officer',crm:'CRM Manager',be:'Backend Engineer',risk:'Fraud & AML Analyst'};
-const RISK={'player-protection':{label:'Player protection',c:'--pp',s:'--pp-soft'},compliance:{label:'Compliance',c:'--co',s:'--co-soft'},revenue:{label:'Revenue',c:'--rev',s:'--rev-soft'},hygiene:{label:'Hygiene',c:'--hy',s:'--hy-soft'}};
-const STL={fixed:'Fixed',partly:'Partly fixed',open:'Open',new:'New'};
-const FX={not_started:'Not started',in_progress:'In progress',applied:'Applied',verified:'Verified',wont_fix:"Won't fix"};
-const WSD='Workspace '+L.workspace+' (Customer.io '+L.region+', '+L.environment+')';
-const AGENT='Claude agent with the Customer.io MCP ('+L.region+'), workspace '+L.workspace;
-const TASK_PRE=WSD+'. Call cio_auth_status first and confirm '+L.workspace+' is allowed; pass environment_id '+L.workspace+' on every call. Read the named Customer.io skills with cio_skills_read before writing. GET every object you change in full first. Send every write with dry_run true, show me the preview, and wait for my explicit approval before executing. Never start, stop, schedule or archive an automation; never send, test-send or trigger anything; never call cio_delete_api; never write to people; never read or repeat secrets.';
-const VER_PRE='Read-only verification. '+WSD+'. Call cio_auth_status, then use only cio_read_api (GET). Do not call cio_write_api or cio_delete_api. Read full objects: a field counts as missing only when the API returns it empty, never because a jq filter left it out. Action conditions are base64 then URL-encoded; decode them before judging.';
-const APPLY_PRE='Apply a fix in workspace '+L.workspace+' (Customer.io '+L.region+', '+L.environment+'). Read the live fly-api skill files named below with cio_skills_read before writing. Call cio_auth_status first and pass the account and workspace names it reports on every write. Re-read every object first; if it no longer matches the expected state below, stop and tell me what changed. Send every write with dry_run true, show me the previews and tell me the account, workspace and region, then wait for my explicit yes before executing. Never start, stop, send, test-send or trigger anything, never call cio_delete_api, never change a profile\'s attributes, and archive only what is named below. A broadcast recipients update sends all four booleans and the existing subscription_topic_id. On 428 capability_required request exactly the scopes named and rerun in this turn; on 403 agent_editing_disabled stop and tell me.';
-
-/* ---------- normalise ---------- */
-const F=L.findings.map(f=>Object.assign({},f,{
-  objects:(f.objects||[]).map(o=>OBJ[o.type]?OBJ[o.type](o.id):null).filter(Boolean),
-  st:f.status||null,
-  apply:(f.apply&&f.status!=='fixed')?f.apply:null
-}));
-const HAS_ST=F.some(f=>f.st);
-const SD=L.statusDate?' on '+L.statusDate:'';
-const docOf=k=>L.docs[k],dataOf=k=>L.data[k];
-const num=xs=>xs.map((s,i)=>(i+1)+'. '+s).join('\n');
-
-/* ---------- text builders ---------- */
-function dataUrl(u){try{return new URL(u,location.href).href}catch(_){return u}}
-function linksText(f){
-  const out=[];
-  f.objects.forEach(o=>out.push('- '+o.label+': '+o.url));
-  (f.docs||[]).map(docOf).filter(Boolean).forEach(d=>out.push('- Docs, '+d.label+': '+d.url));
-  (f.data||[]).map(dataOf).filter(Boolean).forEach(d=>out.push('- Data, '+d.label+': '+dataUrl(d.url)));
-  return out.join('\n');
-}
-function personText(f,p,owner){
-  return 'To: '+ROLES[owner]+'\nRe: '+f.label+' '+f.title+' (workspace '+L.workspace+', '+L.environment+')\n\nWhat we found\n'+f.finding+'\n\nWhat to do\n'+num(p.steps)+'\n\nLinks\n'+linksText(f)+'\n\nRisk: '+RISK[f.risk].label+'. Please confirm when done.';
-}
-function checkText(f,p,owner){
-  return 'Checklist for '+f.label+': '+f.title+'\nOwner: '+ROLES[owner]+'\n\n'+p.check.map(c=>'- [ ] '+c).join('\n')+'\n\nWhere: '+(f.objects[0]?f.objects[0].url:'Workspace Settings in Customer.io');
-}
-function taskText(f){return TASK_PRE+'\n\nTask '+f.label+': '+f.title+'\nContext: '+f.finding+'\nGoal: '+f.fix+'\n\nSteps\n'+num(f.agentTask.steps)+'\n\nLinks\n'+linksText(f)+'\n\nWhen done, read each changed object back and report its ID, name and the changed fields in plain language.';}
-function verifyText(f){return VER_PRE+'\n\nVerify '+f.label+': '+f.title+'\nExpected after the fix: '+f.fix+'\n\nChecks\n'+num(f.verify.checks)+'\n\nReport PASS or FAIL for each check with the value you read, then one line overall: FIXED, PARTLY FIXED or NOT FIXED.';}
-function applyText(f){
-  const a=f.apply;
-  return APPLY_PRE+'\n\nFix '+f.label+': '+f.title+(f.st?'\nAudit status'+SD+': '+STL[f.st]:'')+(a.scope==='mixed'?'\nScope: the Customer.io part only. The rest goes to the '+ROLES[a.humanOwner]+' (see the card\'s Instructions).':'\nScope: the whole fix. Only your approval is needed.')+'\nContext: '+f.finding+(a.skills&&a.skills.length?'\nSkills to read: '+a.skills.join(', '):'')+'\n\nObjects\n'+linksText(f)+'\n\nExpected current state\n'+a.expect.map(s=>'- '+s).join('\n')+'\n\nChanges\n'+num(a.changes)+'\n\nAfter applying, read every changed object back and check\n'+num(a.verify)+'\n\nReport each change in plain language, PASS or FAIL for each check, then one line: APPLIED, PARTLY APPLIED or NOT APPLIED.';
-}
-function buttonsFor(f){
-  const b=[];
-  if(f.st==='fixed'){if(f.verify)b.push({k:'v',who:'Agent',label:'Verify (read-only)',rec:AGENT,kind:'Agent verification prompt, read-only',text:verifyText(f),agent:true});return b;}
-  if(f.apply){
-    b.push({k:'a',who:'Agent',label:'Agent Apply Fix',rec:AGENT,kind:'Agent Apply Fix · '+(f.apply.scope==='full'?'whole fix':'Customer.io part'),text:applyText(f),agent:true,apply:true,scope:f.apply.scope});
-    if(f.apply.scope==='mixed'&&f.apply.human){const o=f.apply.humanOwner;b.push({k:'p',who:'Person',label:'Instructions',rec:ROLES[o],kind:'Instructions for the rest of the fix',text:personText(f,f.apply.human,o)});b.push({k:'c',who:'Person',label:'Checklist',rec:ROLES[o],kind:'Checklist for the rest of the fix',text:checkText(f,f.apply.human,o)});}
-    return b;
-  }
-  if(f.person){b.push({k:'p',who:'Person',label:'Instructions',rec:ROLES[f.owner],kind:'Instructions for the owner',text:personText(f,f.person,f.owner)});
-    b.push({k:'c',who:'Person',label:'Checklist',rec:ROLES[f.owner],kind:'Checklist for the owner',text:checkText(f,f.person,f.owner)});}
-  if(f.agentTask)b.push({k:'t',who:'Agent',label:'Task',rec:AGENT,kind:'Agent task (dry run, approval required)',text:taskText(f),agent:true});
-  if(f.verify)b.push({k:'v',who:'Agent',label:'Verify (read-only)',rec:AGENT,kind:'Agent verification prompt, read-only',text:verifyText(f),agent:true});
-  return b;
-}
-
-/* ---------- header ---------- */
-const $=s=>document.querySelector(s);
+const RISK={'player-protection':['Player protection','--pp','--pp-soft'],compliance:['Compliance','--co','--co-soft'],revenue:['Revenue','--rev','--rev-soft'],hygiene:['Hygiene','--hy','--hy-soft']};
+const ROLES=['Compliance & RG Officer','CRM Manager','Backend Engineer','Fraud & AML Analyst'];
+const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-document.title=L.title;
-$('#eyebrow').textContent=L.eyebrow;$('#title').textContent=L.title;$('#lede').textContent=L.lede;
-$('#facts').innerHTML=L.facts.map(t=>'<span>'+esc(t).replace(/^([\d][\d,.]*)/,'<b>$1</b>')+'</span>').join('');
-$('#nav').innerHTML=L.sections.map(s=>'<a href="#'+esc(s.id)+'">'+esc(s.title)+', '+F.filter(f=>f.sec===s.id).length+' findings</a>').join('');
-$('#note').textContent=L.note||'';
-$('#footer').innerHTML=(L.footer||[]).map(t=>'<div>'+esc(t)+'</div>').join('');
-const counts={};F.forEach(f=>counts[f.risk]=(counts[f.risk]||0)+1);
-$('#bar').innerHTML=Object.keys(RISK).map(r=>counts[r]?'<span title="'+RISK[r].label+': '+counts[r]+'" style="width:'+(counts[r]/F.length*100)+'%;background:var('+RISK[r].c+')"></span>':'').join('');
-$('#legend').innerHTML=Object.keys(RISK).map(r=>'<div><span class="dot" style="background:var('+RISK[r].c+')"></span><span class="n">'+(counts[r]||0)+'</span><span class="l">'+RISK[r].label+'</span></div>').join('')+'<div><span class="n">'+F.length+'</span><span class="l">findings</span></div>';
-$('#sbar').innerHTML=HAS_ST?'Audit status'+esc(SD)+': '+Object.keys(STL).map(k=>'<span><b>'+F.filter(f=>f.st===k).length+'</b> '+STL[k].toLowerCase()+'</span>').join(''):'';
-
-/* ---------- filters ---------- */
-let fr='all',fo='all',fs='all',q='';
-function chip(group,val,label,cur){return '<button class="chip" type="button" data-g="'+group+'" data-v="'+val+'" aria-pressed="'+(cur===val)+'">'+esc(label)+'</button>';}
-function renderChips(){
-  $('#riskChips').innerHTML='<span class="gl">Risk</span>'+chip('r','all','All',fr)+Object.keys(RISK).map(r=>chip('r',r,RISK[r].label+' '+(counts[r]||0),fr)).join('');
-  const nA=F.filter(f=>f.apply).length;
-  $('#statusChips').innerHTML=(HAS_ST||nA)?'<span class="gl">Status</span>'+chip('s','all','All',fs)+(HAS_ST?Object.keys(STL).map(k=>chip('s',k,STL[k]+' '+F.filter(f=>f.st===k).length,fs)).join(''):'')+(nA?chip('s','agent','Agent can apply '+nA,fs):''):'';
-  $('#ownerChips').innerHTML='<span class="gl">Owner</span>'+chip('o','all','All',fo)+Object.keys(ROLES).map(o=>chip('o',o,ROLES[o]+' '+F.filter(f=>f.owner===o).length,fo)).join('');
-}
-
-/* ---------- cards ---------- */
-const BTN=new Map();
-function linkRow(lab,items){items=items.filter(Boolean);return items.length?'<div class="links"><span class="lab">'+lab+'</span><span class="lk">'+items.map(o=>'<a href="'+esc(o.url)+'" target="_blank" rel="noopener">'+esc(o.label)+' <span class="ext" aria-hidden="true">↗</span></a>').join('')+'</span></div>':'';}
-function card(f){
-  const r=RISK[f.risk];const btns=buttonsFor(f);
-  btns.forEach(b=>BTN.set(f.key+b.k,b));
-  return '<article class="card" id="'+esc(f.key)+'" style="--stripe:var('+r.c+');--rs:var('+r.s+')">'+
-    '<div class="head"><span class="pn">'+esc(f.label)+'</span>'+(f.st?'<span class="pill st st-'+f.st+'">'+STL[f.st]+'</span>':'')+'<span class="pill risk">'+r.label+'</span><span class="pill owner">'+esc(ROLES[f.owner])+'</span><span class="area">'+esc(f.area)+'</span><a class="anchor" href="#'+esc(f.key)+'">#'+esc(f.key)+'</a></div>'+
-    '<h2>'+esc(f.title)+'</h2>'+
-    '<dl class="kv"><dt>Finding</dt><dd>'+esc(f.finding)+'</dd><dt>Fix</dt><dd>'+esc(f.fix)+'</dd>'+(f.statusNote?'<dt>'+esc(L.statusDate||'Now')+'</dt><dd class="now">'+esc(f.statusNote)+'</dd>':'')+'</dl>'+
-    linkRow('Open in Customer.io',f.objects)+linkRow('Customer.io docs',(f.docs||[]).map(docOf))+linkRow('Data and analysis',(f.data||[]).map(dataOf))+
-    trackerHtml(f)+
-    (btns.length?'<div class="btns">'+btns.map(b=>'<button type="button" class="cb'+(b.agent?' agent':'')+(b.apply?' apply':'')+'" data-id="'+esc(f.key+b.k)+'"><span class="who">'+b.who+'</span>'+b.label+(b.apply?(()=>{const l=applyIndicator(f);return '<span class="sti '+l.cls+'" title="Fix status">'+l.text+'</span>';})():'')+'</button>').join('')+'</div>':'')+
-  '</article>';
-}
-function render(){
-  const ql=q.trim().toLowerCase();
-  const rows=F.filter(f=>(fr==='all'||f.risk===fr)&&(fo==='all'||f.owner===fo)&&(fs==='all'||(fs==='agent'?!!f.apply:f.st===fs))&&(!ql||(f.title+' '+f.finding+' '+f.fix+' '+f.area+' '+(f.sub||'')+' '+f.objects.map(o=>o.label).join(' ')+' '+f.label).toLowerCase().includes(ql)));
-  let html='';
-  L.sections.forEach(S2=>{
-    const rs=rows.filter(f=>f.sec===S2.id);
-    html+='<section class="sec" id="'+esc(S2.id)+'"><h3>'+esc(S2.title)+'</h3><p class="sd">'+esc(S2.desc)+'</p>'+((S2.data||[]).length?'<div class="dl">'+linkRow('Data and analysis',S2.data.map(dataOf))+'</div>':'');
-    if((S2.effects||[]).length)html+='<div class="sub">Effect on the configuration audit</div><ul class="effects">'+S2.effects.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>';
-    if(!rs.length){html+='<div class="empty">No findings in this section match these filters.</div>';}
-    else{let cur=null;rs.forEach(f=>{if(f.sub&&f.sub!==cur){cur=f.sub;html+='<div class="sub">'+esc(cur)+'</div>';}html+=card(f);});}
-    html+='</section>';
-  });
-  $('#list').innerHTML=html;
-  $('#count').textContent=rows.length+' of '+F.length+' shown';
-  paintNames();
-}
-
-/* ---------- shared fix tracker (db + user capabilities) ---------- */
-const TRK={map:{},db:null,user:null,uid:null,canWrite:null,state:'loading',busy:{}};
-function trkFor(f){return TRK.map[f.key]||null;}
-function fxState(f){const t=trkFor(f);return t&&FX[t.state]?t.state:'not_started';}
-function trackerHtml(f){
-  if(f.st==='fixed')return '';
-  const s=fxState(f);
-  const dis=(TRK.state!=='ready'||TRK.canWrite===false||TRK.busy[f.key])?' disabled':'';
-  const opts=Object.keys(FX).map(k=>'<option value="'+k+'"'+(k===s?' selected':'')+'>'+FX[k]+'</option>').join('');
-  return '<div class="trk" data-trk="'+esc(f.key)+'"><label for="fx-'+esc(f.key)+'">Fix status</label><select id="fx-'+esc(f.key)+'" class="fxsel fx-'+s+'" data-key="'+esc(f.key)+'"'+dis+'>'+opts+'</select><span class="trkmeta" id="fxm-'+esc(f.key)+'">'+trkMetaText(f)+'</span></div>';
-}
-function trkMetaText(f){
-  if(TRK.state==='loading')return 'Loading shared status…';
-  if(TRK.state==='slow')return 'Shared status not reachable yet';
-  if(TRK.state==='off')return 'Shared status is not available in this view';
-  const t=trkFor(f);if(!t||!t.at)return TRK.canWrite===false?'Read-only for you':'';
-  const d=new Date(t.at);const when=isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
-  return 'by <span class="who-n" data-uid="'+esc(t.by||'')+'">someone</span> · '+esc(when);
-}
-async function paintNames(){
-  if(!TRK.user)return;const els=[...document.querySelectorAll('.who-n[data-uid]')];const ids=[...new Set(els.map(e=>e.dataset.uid).filter(Boolean))];
-  if(!ids.length)return;let ps={};try{ps=await TRK.user.profiles(ids);}catch(_){return;}
-  els.forEach(e=>{const p=ps[e.dataset.uid];e.textContent=(p&&p.name)||'someone';});
-}
-function applyIndicator(f){const s=fxState(f);return s==='not_started'?(f.st?{cls:'st-'+f.st,text:STL[f.st]}:{cls:'fx-not_started',text:FX.not_started}):{cls:'fx-'+s,text:FX[s]};}
-function paintTracker(){
-  F.forEach(f=>{if(f.st==='fixed')return;const sel=document.getElementById('fx-'+f.key);const m=document.getElementById('fxm-'+f.key);
-    const s=fxState(f);
-    if(sel){if(document.activeElement!==sel)sel.value=s;sel.className='fxsel fx-'+s;sel.disabled=(TRK.state!=='ready'||TRK.canWrite===false||!!TRK.busy[f.key]);}
-    if(m)m.innerHTML=trkMetaText(f);
-    const ab=document.querySelector('.cb.apply[data-id="'+f.key+'a"] .sti');if(ab&&f.apply){const lab=applyIndicator(f);ab.className='sti '+lab.cls;ab.textContent=lab.text;}
-  });
-  const c={};Object.keys(FX).forEach(k=>c[k]=0);F.filter(f=>f.st!=='fixed').forEach(f=>c[fxState(f)]++);
-  const el=document.getElementById('tbar');if(el)el.innerHTML=TRK.state==='ready'?'Fix tracker: '+Object.keys(FX).map(k=>'<span><b>'+c[k]+'</b> '+FX[k].toLowerCase()+'</span>').join(''):'<span>'+esc(trkMetaText({key:'_'}))+'</span>';
-  paintNames();
-}
-async function startTracker(){
-  const slow=setTimeout(()=>{if(TRK.state==='loading'){TRK.state='slow';paintTracker();}},10000);
-  let db=null;try{db=await window.claude?.use?.('db');}catch(_){db=null;}
-  if(!db){clearTimeout(slow);TRK.state='off';paintTracker();return;}
-  TRK.db=db;
-  try{TRK.user=await window.claude.use('user');}catch(_){TRK.user=null;}
-  if(TRK.user){try{TRK.uid=await TRK.user.id();}catch(_){} try{TRK.canWrite=await TRK.user.can('data.write');}catch(_){TRK.canWrite=null;}}
-  if(!TRK.uid&&TRK.canWrite===null)TRK.canWrite=false;
-  db.collection('fixes').onSnapshot(snap=>{
-    const m={};snap.docs.forEach(d=>{if(d.exists)m[d.id]=d.data();});TRK.map=m;
-    clearTimeout(slow);TRK.state='ready';paintTracker();
-  },()=>{clearTimeout(slow);TRK.state='off';paintTracker();});
-}
-document.addEventListener('change',async e=>{
-  const sel=e.target.closest('.fxsel');if(!sel||!TRK.db)return;const key=sel.dataset.key;const val=sel.value;
-  if(TRK.busy[key])return;TRK.busy[key]=true;sel.disabled=true;
-  try{await TRK.db.doc('fixes/'+key).set({state:val,by:TRK.uid||'',at:new Date().toISOString()});toast('Fix status saved: '+FX[val]);}
-  catch(err){if(err&&err.code==='invalid_argument'){TRK.canWrite=false;toast('You can view the fix status but not change it.');}else{toast('Could not save the fix status. Try again.');}}
-  finally{TRK.busy[key]=false;paintTracker();}
-});
-
-/* ---------- preview + copy ---------- */
-const pop=$('#pop'),canHover=!!(window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches);
-let cur=null,hideT=null;
-function show(btn,sticky){
-  const b=BTN.get(btn.dataset.id);if(!b)return;cur=b;clearTimeout(hideT);
-  $('#popT').textContent=b.kind;
-  $('#popR').innerHTML='Recipient: <b>'+esc(b.rec)+'</b>';
-  const ps=$('#popS');
-  if(b.apply){const ff=F.find(x=>x.key+'a'===btn.dataset.id);const fs2=ff?fxState(ff):'not_started';ps.hidden=false;
-    ps.innerHTML=(ff&&ff.st?'Audit: <span class="sti st-'+ff.st+'">'+STL[ff.st]+'</span> ':'')+'Fix: <span class="sti fx-'+fs2+'">'+FX[fs2]+'</span> · '+(b.scope==='full'?'Whole fix in Customer.io; needs only your approval of each dry run':'Customer.io part only; the rest is in Instructions');}
-  else ps.hidden=true;
-  $('#popB').textContent=b.text;
-  $('#popHint').textContent=sticky?'Tap Copy to copy this text':'Click the button to copy';
-  pop.hidden=false;
-  const r=btn.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight,vw=window.innerWidth,vh=window.innerHeight;
-  let left=Math.min(Math.max(16,r.left),vw-pw-16);
-  let top=r.bottom+8; if(top+ph>vh-16)top=Math.max(16,r.top-ph-8);
-  pop.style.left=left+'px';pop.style.top=top+'px';
-}
-function hide(){hideT=setTimeout(()=>{pop.hidden=true;},120);}
-function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,2200);}
-function fallbackCopy(text){const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}document.body.removeChild(ta);return ok;}
-function copy(b,btn){
-  const done=()=>{toast('Copied for '+b.rec);if(btn){btn.classList.add('done');setTimeout(()=>btn.classList.remove('done'),1600);}};
-  const fail=()=>{if(fallbackCopy(b.text))done();else{toast('Copy was blocked. Select the text in the preview instead.');const s=window.getSelection(),rg=document.createRange();rg.selectNodeContents($('#popB'));s.removeAllRanges();s.addRange(rg);}};
-  try{navigator.clipboard.writeText(b.text).then(done,fail)}catch(_){fail()}
-}
-
-/* ---------- wire up ---------- */
-renderChips();render();startTracker();
-document.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;if(c.dataset.g==='r')fr=c.dataset.v;else if(c.dataset.g==='s')fs=c.dataset.v;else fo=c.dataset.v;renderChips();render();});
-$('#q').addEventListener('input',e=>{q=e.target.value;render();});
-const list=$('#list');
-list.addEventListener('mouseover',e=>{const btn=e.target.closest('.cb');if(btn&&canHover)show(btn,false);});
-list.addEventListener('mouseout',e=>{const btn=e.target.closest('.cb');if(btn&&canHover&&!btn.contains(e.relatedTarget))hide();});
-list.addEventListener('focusin',e=>{const btn=e.target.closest('.cb');if(btn)show(btn,!canHover);});
-list.addEventListener('focusout',e=>{if(e.target.closest('.cb')&&canHover)hide();});
-list.addEventListener('click',e=>{const btn=e.target.closest('.cb');if(!btn)return;const b=BTN.get(btn.dataset.id);if(canHover)copy(b,btn);else show(btn,true);});
-pop.addEventListener('mouseenter',()=>clearTimeout(hideT));
-pop.addEventListener('mouseleave',()=>{if(canHover)hide();});
-$('#popCopy').addEventListener('click',()=>{if(cur)copy(cur,null);});
-$('#popClose').addEventListener('click',()=>{pop.hidden=true;});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.hidden=true;});
-window.addEventListener('scroll',()=>{if(canHover)pop.hidden=true;},{passive:true});
-if(location.hash){const el=document.getElementById(location.hash.slice(1).replace(/[^\w-]/g,''));if(el)el.scrollIntoView();}
+const F=L.findings,BTN=new Map();let fr='all',fo='all';
+$('eyebrow').textContent=L.eyebrow;$('title').textContent=L.title;$('lede').textContent=L.lede;
+$('facts').innerHTML=L.facts.map(f=>'<span>'+esc(f).replace(/^(\d[\d,]*)/,'<b>$1</b>')+'</span>').join('');
+$('notev').textContent=L.notEvidenced;$('footer').innerHTML=L.footer.map(t=>'<div>'+esc(t)+'</div>').join('');
+const n={};F.forEach(f=>n[f.risk]=(n[f.risk]||0)+1);
+$('bar').innerHTML=Object.keys(RISK).map(r=>n[r]?'<span style="width:'+(n[r]/F.length*100)+'%;background:var('+RISK[r][1]+')"></span>':'').join('');
+$('legend').innerHTML=Object.keys(RISK).map(r=>'<span><b>'+(n[r]||0)+'</b>'+RISK[r][0]+'</span>').join('')+'<span><b>'+F.length+'</b>findings</span>';
+const links=xs=>(xs||[]).map(o=>'<a href="'+esc(o.url)+'" target="_blank" rel="noopener">'+esc(o.label)+'</a>').join(' · ');
+const num=xs=>xs.map((s,i)=>(i+1)+'. '+s).join('\n');
+function texts(f){const t=[['Instructions','To: '+f.owner+'\nRe: '+f.label+' '+f.title+'\n\nWhat we found\n'+f.finding+'\n\nWhat to do\n'+num(f.steps)+'\n\nRisk: '+RISK[f.risk][0]+'. Please confirm when done.'],
+ ['Checklist','Checklist for '+f.label+': '+f.title+'\nOwner: '+f.owner+'\n\n'+f.done.map(c=>'- [ ] '+c).join('\n')]];
+ if(f.agentTask)t.push(['Agent task',L.agentPreamble+'\n\nTask '+f.label+': '+f.title+'\nGoal: '+f.fix+'\n\nSteps\n'+num(f.agentTask),1]);
+ if(f.verify)t.push(['Verify (read-only)',L.verifyPreamble+'\n\nVerify '+f.label+': '+f.title+'\nExpected: '+f.fix+'\n\nChecks\n'+num(f.verify),1]);return t;}
+function card(f){const r=RISK[f.risk];const b=texts(f);b.forEach((x,i)=>BTN.set(f.label+i,x[1]));
+ return '<article class="card" id="'+f.label+'" style="--stripe:var('+r[1]+');--rs:var('+r[2]+')"><div class="head"><span class="pn">'+f.label+'</span><span class="pill risk">'+r[0]+'</span><span class="pill owner">'+esc(f.owner)+'</span><span class="area">'+esc(f.area)+'</span></div><h2>'+esc(f.title)+'</h2><dl><dt>Objects</dt><dd>'+(links(f.objects)||'none')+'</dd><dt>Finding</dt><dd>'+esc(f.finding)+'</dd><dt>Fix</dt><dd>'+esc(f.fix)+'</dd><dt>Docs</dt><dd>'+(links(f.docs)||'none')+'</dd>'+(f.data&&f.data.length?'<dt>Data</dt><dd>'+links(f.data)+'</dd>':'')+'</dl><div class="btns">'+b.map((x,i)=>'<button type="button" class="cb'+(x[2]?' agent':'')+'" data-id="'+f.label+i+'">'+x[0]+'</button>').join('')+'</div></article>';}
+function chips(){const c=(g,v,l,cur)=>'<button class="chip" type="button" data-g="'+g+'" data-v="'+esc(v)+'" aria-pressed="'+(cur===v)+'">'+esc(l)+'</button>';
+ $('riskChips').innerHTML=c('r','all','All',fr)+Object.keys(RISK).map(r=>c('r',r,RISK[r][0]+' '+(n[r]||0),fr)).join('');
+ $('ownerChips').innerHTML=c('o','all','All',fo)+ROLES.map(o=>c('o',o,o+' '+F.filter(f=>f.owner===o).length,fo)).join('');}
+function render(){const rows=F.filter(f=>(fr==='all'||f.risk===fr)&&(fo==='all'||f.owner===fo));
+ $('list').innerHTML=L.sections.map(s=>{const rs=rows.filter(f=>f.label[0]===s.prefix);const all=F.filter(f=>f.label[0]===s.prefix).length;
+  return '<section id="'+s.id+'"><h3>'+esc(s.title)+', '+all+' findings</h3><p class="sd">'+esc(s.desc)+'</p>'+(s.prefix==='X'&&L.effects.length?'<ul class="note">'+L.effects.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>':'')+(rs.map(card).join('')||'<p class="note">No findings match these filters.</p>')+'</section>';}).join('');}
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,2000);}
+function copy(text,btn){const ok=()=>{toast('Copied');btn.classList.add('done');setTimeout(()=>btn.classList.remove('done'),1500);};
+ const fb=()=>{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();let r=false;try{r=document.execCommand('copy')}catch(_){}ta.remove();r?ok():toast('Copy was blocked');};
+ try{navigator.clipboard.writeText(text).then(ok,fb)}catch(_){fb()}}
+document.addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){c.dataset.g==='r'?fr=c.dataset.v:fo=c.dataset.v;chips();render();return;}
+ const b=e.target.closest('.cb');if(b)copy(BTN.get(b.dataset.id),b);});
+chips();render();
 })();
 </script>
+</body>
+</html>

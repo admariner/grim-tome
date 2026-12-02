@@ -54,12 +54,6 @@ Rules (level, scope):
       owner is one of the four roles; Fix not empty; every label
       has a block with Risk, Owner, Fix, Verify (not empty) and
       Agent task (null, or text naming dry_run and approval)
-  C31 Customer.io UI link in a live-audit ledger: host is        ERROR audit
-      https://fly.customer.io (never eu.fly.customer.io), and an
-      automation, broadcast or segment link ends in /overview
-      (segment people links end in /people), never at a bare ID;
-      a docs.customer.io link is a current page, never a /journeys/
-      or /api/ path (those only redirect)
 
 Market facts come from references/markets.json (override with --markets-file).
 
@@ -1263,30 +1257,6 @@ def check_ledger(doc: Doc, rep: Report) -> None:
     for label, (ln, _r, _o) in rows.items():
         if label not in seen:
             rep.error(ln, "C30", "label %s has no '### %s' finding block" % (label, label))
-    check_ui_links(doc, rep)
-
-
-UI_LINK_RE = re.compile(r"https?://[A-Za-z0-9.-]*customer\.io/workspaces/[^\s)\]>\"'`]+")
-DOCS_OLD_RE = re.compile(r"https?://docs\.customer\.io/(journeys|api)/[^\s)\]>\"'`]*")
-UI_OBJECT_RE = re.compile(r"/journeys/(automations|broadcasts/newsletter|segments)/([^/\s]+)(/[A-Za-z_]+)?/?$")
-
-
-def check_ui_links(doc: Doc, rep: Report) -> None:
-    """C31: Customer.io UI deep links use fly.customer.io and end on a page, never a bare ID."""
-    for k, line in enumerate(doc.lines):
-        for m in DOCS_OLD_RE.finditer(line):
-            rep.error(k + 1, "C31", "docs link uses a retired path; cite the current page from "
-                      "references/customerio-docs.md: %s" % m.group(0))
-        for url in UI_LINK_RE.findall(line):
-            if not url.startswith("https://fly.customer.io/"):
-                rep.error(k + 1, "C31", "UI link must start with https://fly.customer.io/ (got %s)" % url)
-            m = UI_OBJECT_RE.search(url)
-            if m:
-                kind, tail = m.group(1), m.group(3) or ""
-                ok = tail == "/overview" or (kind == "segments" and tail == "/people")
-                if not ok:
-                    rep.error(k + 1, "C31", "UI link must end in /overview%s: %s"
-                              % (" or /people" if kind == "segments" else "", url))
 
 
 def check_forbidden(doc: Doc, rep: Report, forbid: list, operator: str) -> None:

@@ -37,10 +37,10 @@ Company, staff and test accounts: staff flag and the operator's own email domain
 - Risk: player-protection
 - Owner: CRM Manager
 - Area: Exit conditions
-- Objects: [Automation 13](https://fly.customer.io/workspaces/100001/journeys/automations/13/overview), [Segment 25](https://fly.customer.io/workspaces/100001/journeys/segments/25/overview)
+- Objects: [Automation 13](https://fly.customer.io/workspaces/100001/journeys/automations/13/overview), [Segment 25](https://fly.customer.io/workspaces/100001/journeys/segments/25)
 - Finding: Exit conditions are only "in segment 25"; leaving depends on segment recomputation.
 - Fix: Add the RG_EXIT_BLOCK attribute exits as one OR group.
-- Docs: [Exit conditions](https://docs.customer.io/messaging/send/automations/exit-conditions/)
+- Docs: [Exit conditions](https://docs.customer.io/journeys/send/campaigns/exit-conditions/)
 - For the owner:
   1. Open automation 13 and go to its exit settings.
   2. Add the RG exit conditions as one OR group and save.
@@ -83,7 +83,7 @@ Company, staff and test accounts: staff flag and the operator's own email domain
 - Objects: none
 - Finding: 11 accounts on the operator's own email domain carry no staff flag (audience-pollution pack, exact).
 - Fix: Send is_staff true for every own-domain account in the identify sync.
-- Docs: [Track API (identify)](https://docs.customer.io/integrations/api/track/)
+- Docs: [Track API (identify)](https://docs.customer.io/api/track)
 - Data: audience-pollution pack output
 - For the owner:
   1. Set is_staff true for every own-domain account and send it in the identify sync.

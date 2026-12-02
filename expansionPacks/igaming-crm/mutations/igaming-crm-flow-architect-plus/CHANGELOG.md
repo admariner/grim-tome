@@ -2,27 +2,11 @@
 
 Changes to this skill, newest first. One entry per change: date, what changed, files.
 
-## 1.6.0 (2026-12-01)
-- LIVE-AUDIT has a copyable progress checklist with a go-back line, and a read-only fresh-context check that re-reads every player-protection and compliance finding's quoted condition and runs two verify reads (protocols/live-audit.md).
-- Restated rules now point to their home (live-audit step 2, hard rule 1); the router is back under its line limit with the Map grouped by folder.
-- New `evals/evals.md`: production refresh, sandbox build, design gate, each with pass lines. Baselines not yet run.
-
-## 1.5.0 (2026-12-01)
-- `references/customerio-plugins.md` is rewritten around the MCP-served playbooks (fly-api, recipes, design-studio, cdp-api, cio, mobile-sdk) and the `/mcp__<server>__<command>` prompts, after the official plugin dropped its separate journeys, design-studio, pipelines and sdk skills.
-- New overrides: a send overwrites a schedule, 428 `capability_required`, 403 `agent_editing_disabled`, and a broadcast recipients update clears an omitted topic.
-- LIVE-AUDIT reads the broadcast review recipe and checks llm_action copy; Agent Apply Fix routes through fly-api and is barred when Edit live data is off; build stages 4-5 read the plan lookback cap (protocols/live-audit.md, references/build-order.md, templates/live-audit-ledger.html).
-
-## 1.4.0 (2026-12-01)
-- New `references/customerio-docs.md`: where a platform fact comes from (live skills, `cio_schema`, docs Markdown, OpenAPI specs; never memory), how to read the docs, the canonical page per topic, and citing rules. Retired docs paths are replaced everywhere.
-- Validator C31 also rejects retired docs paths (scripts/validate_crm_output.py).
-- A build-order item marked "(verify in workspace)" reads the docs first, but only a GET clears it.
-
-## 1.3.1 (2026-11-14)
-- The UI deep-links and Customer.io plugins sections move from the router to `references/ui-links.md` and `references/customerio-plugins.md`, keeping the router under its limits. No rule changes.
-
-## 1.3.0 (2026-11-14)
-- The live-audit page template is the generalised ledger page: one JSON block drives every card, button and link; hover previews with recipients, Agent Apply Fix with status, refresh status per finding, and a shared fix tracker. `protocols/live-audit.md` gains "HTML ledger" and "Refresh" sections (templates/live-audit-ledger.html).
-- UI links: host `https://fly.customer.io` in every region, and object pages end in `/overview` (`/people` for segment members). New validator check C31 with fixtures (scripts/validate_crm_output.py, scripts/fixtures/{good,bad}-live-audit.md).
+## 1.2.0, revision (2026-11-14)
+- SKILL.md only; no protocol, reference, template or script change. Description now covers workspace health checks, reports and backend briefs, and points generic Customer.io troubleshooting and SDK setup to `customerio-pack`.
+- New "UI deep links" section: one host (`https://fly.customer.io`, all regions), object pages end in `/overview`, links built from one set of builders and checked before delivery.
+- New "Customer.io plugins" section: precedence (hard rules, this skill's protocols, live Customer.io skills, official `customerio` plugin, community `customerio-pack`), a step-to-plugin-skill table, and the overrides that win over the pack (no suppress, destroy, merge or delete of a person; webhook signature over `v0:<timestamp>:<raw body>`; rate limits from `references/platform-implementation.md`; test sends belong to the user; `cio_delete_api` never called).
+- The router's "Smoke test" summary section is removed; SMOKE is still described in the modes table and `protocols/smoke.md`.
 
 ## 1.2.0 (2026-10-24)
 - LIVE-AUDIT accounts for company, staff and test profiles: ask how they are marked, count them apart, one hygiene finding per marker (SKILL.md, protocols/live-audit.md).
